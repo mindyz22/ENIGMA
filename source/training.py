@@ -92,6 +92,8 @@ def train_epoch(
     """Train loop for one epoch."""
     mse = nn.MSELoss()
     InfoNCE = ClipLoss()
+    sums = {"loss": 0.0, "mse": 0.0, "img_nce": 0.0, "txt_nce": 0.0}
+    n_batches = 0
 
     for batch in dataloader:
         loss = 0
@@ -130,6 +132,14 @@ def train_epoch(
         optimizer.step()
         lr_scheduler.step()
         optimizer.zero_grad()
+        sums["loss"] += loss.item()
+        sums["mse"] += mse_loss.item()
+        sums["img_nce"] += contrastive_loss_img.item()
+        sums["txt_nce"] += contrastive_loss_txt.item()
+        n_batches += 1
+    means = {k: v / n_batches for k, v in sums.items()}
+    print("[train] " + " ".join(f"{k}={v:.4f}" for k, v in means.items()), flush=True)
+    return means
 
 
 def evaluate_epoch(
@@ -144,6 +154,7 @@ def evaluate_epoch(
     mse = nn.MSELoss()
     InfoNCE = ClipLoss()
     loss_total = 0
+    n_batches = 0
     for batch in dataloader:
         loss = 0
 
@@ -176,7 +187,9 @@ def evaluate_epoch(
         loss += contrastive_loss_img
         loss += contrastive_loss_txt
         loss_total += loss.item()
-    print(f"Loss: {loss.item()}")
+        n_batches += 1
+    print(f"[test]  loss={loss_total / n_batches:.4f} (last batch={loss.item():.4f})", flush=True)
+    return {"loss": loss_total / n_batches}
 
 
 def get_dataloaders(
