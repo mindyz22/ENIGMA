@@ -1,6 +1,6 @@
-subj_ids=(8)
+subj_ids=(1)
 model_name="ENIGMA_sub-(${subj_ids[*]// /,})"
-config_name="things_eeg2" # Which dataset config file to load
+config_name="Alljoined-1.6M" # Which dataset config file to load
 
 python train.py \
     --model_name "$model_name" \
